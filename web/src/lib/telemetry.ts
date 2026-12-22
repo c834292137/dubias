@@ -1,7 +1,7 @@
 import type { Analysis } from '@lmfpd/shared/types'
 import { NORMAL_CONFIDENCE_THRESHOLD } from '@/lib/result-confidence'
 import { canonicalModel, isModelMatch } from '@/lib/use-model-match-celebration'
-import { apiHostHash, apiStatsEnabled, detectionStatsEnabled } from '@/lib/detection-stats'
+import { apiDomainHash, apiStatsEnabled, detectionStatsEnabled } from '@/lib/detection-stats'
 
 type EventProperties = Record<string, string | number>
 
@@ -34,10 +34,11 @@ export function trackEvent(name: string, properties: EventProperties) {
  * values. Only calibrated results have probabilities, including valid zeroes.
  * API matches also count as `detect-genuine`. A manual answer of "not sure" cannot be a mismatch.
  */
-export async function trackDetection(requested: string, analysis: Analysis, origin: { source: string } | { apiHost: string }) {
+export async function trackDetection(requested: string, analysis: Analysis, origin: { source: string; effort?: string } | { apiHost: string; effort: string }) {
   // The page and the detector can be cached independently.
   const context = {
     used_outputs: analysis.used_outputs,
+    reasoning_effort: origin.effort ?? 'unknown',
     detector_version: analysis.model_version?.base_sha256 ?? 'unknown',
     web_commit: __BUILD__.commit ?? 'unknown',
   }
@@ -64,9 +65,10 @@ export async function trackDetection(requested: string, analysis: Analysis, orig
   if ('source' in origin) {
     trackEvent('detect-manual', { ...properties, source: origin.source })
   } else {
-    const hash = await apiHostHash(origin.apiHost)
+    const hash = await apiDomainHash(origin.apiHost)
     if (!hash) return
-    trackEvent('detect', { ...properties, api_host_hash: hash })
-    if (genuine) trackEvent('detect-genuine', { model, ...context, api_host_hash: hash })
+    const domain = { api_host_hash: hash, api_host_scope: 'icann_domain' }
+    trackEvent('detect', { ...properties, ...domain })
+    if (genuine) trackEvent('detect-genuine', { model, ...context, ...domain })
   }
 }
