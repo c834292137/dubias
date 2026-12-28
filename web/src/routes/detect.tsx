@@ -85,7 +85,7 @@ export default function DetectRoute() {
   /** Turns the rotate icon half a turn per rotation. */
   const [rotations, setRotations] = useState(0)
   const askedStar = useRef(false)
-  const [config, update, profileManager] = useApiConfig(() => toast.error(t('errors.unknown')))
+  const [config, update, profileManager] = useApiConfig(() => toast.error(t('api.profileStorageFailed')))
   const previousProfileId = useRef(profileManager.activeId)
   const [apiConfigOpen, setApiConfigOpen] = useState(() => !configComplete(config))
   const apiConfigRef = useRef<HTMLDivElement>(null)
@@ -384,7 +384,7 @@ export default function DetectRoute() {
 
   async function saveImage() {
     if (!result) return
-    try { await exportResultImage(result, i18n); if (mounted.current) toastWithStar(t('detect.imageSaved'), t('detect.starAfterImage'), 'success') }
+    try { await exportResultImage(result, palette, i18n); if (mounted.current) toastWithStar(t('detect.imageSaved'), t('detect.starAfterImage'), 'success') }
     catch { if (mounted.current) toast.error(t('detect.imageFailed')) }
   }
 
